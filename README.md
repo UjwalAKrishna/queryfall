@@ -72,7 +72,7 @@ A database connection does not say which request it is working for. queryfall is
 Two ways to get exact matches:
 
 - **`--serial`**, or the switch in the inspector. Concurrent requests wait in a queue. A request that takes longer than 10 seconds lets the next one through, and from then on both are labelled probable. Event streams do not hold up the queue, but while one is open calls are probable.
-- **Trace ids in SQL comments.** queryfall adds a `traceparent` and an `x-request-id` header to each request that has none. [sqlcommenter](https://google.github.io/sqlcommenter/) libraries and Rails query logs can copy one of them into each statement: `SELECT ... /*traceparent='00-4bf9...'*/`.
+- **Trace ids in SQL comments.** queryfall adds a `traceparent` and an `x-request-id` header to each request that has none. [sqlcommenter](https://google.github.io/sqlcommenter/) libraries can copy the first into each statement, or your own database helper can: `SELECT ... /*traceparent='00-4bf9...'*/`.
 
 What serial mode cannot see: a job, a timer or another client of the same process that queries while a request is running is counted as part of it. So is work a request leaves behind that starts after the next request has begun.
 
@@ -154,7 +154,7 @@ A failed query never reaches the server. queryfall sends a statement that must f
 - **Only URL variables are rewritten.** An app that is configured with `PGHOST`, a config file or a Unix socket bypasses the proxy.
 - **Only requests to port 18300 are seen**, not those sent straight to the app's own port.
 - **HTTPS calls stay encrypted.** You see host, time and size, not the path. Calls that share a connection are told apart by pauses, so quick successive ones can show up as one.
-- **Outbound calls need a client that honours `HTTP_PROXY`.** Most HTTP libraries do. Node's own `fetch` does from Node 22.21 and 24.5; queryfall sets the switch for it. If you already use a proxy, outbound capture stays off.
+- **Outbound calls need a client that honours `HTTP_PROXY`.** Most HTTP libraries do. Node's own `fetch` does in recent releases of Node 22 and later; queryfall sets the switch (`NODE_USE_ENV_PROXY`) for it. If you already use a proxy, outbound capture stays off.
 - **Redis connections used for pub/sub or `MONITOR`** are passed through but no longer recorded. Redis Cluster and Sentinel are not supported.
 - No MySQL and no MongoDB. Request and response bodies are not recorded.
 
