@@ -26,15 +26,11 @@ jobs:
             exit 1
           fi
 
-  # Publishes through npm trusted publishing (OIDC), so no token is stored in the repository.
+  # Publishes through npm trusted publishing (OIDC), so that no token has to be stored.
   # The trusted publisher on npmjs.com must name this repository, the file release.yml and the
   # environment npm, and must allow "npm publish".
   #
-  # Fallback if trusted publishing is not configured (npm only offers it for a package that
-  # already exists, so this includes the first release): add an NPM_TOKEN secret and set it on
-  # the publish step:
-  #   env:
-  #     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  # If an NPM_TOKEN secret exists in that environment, it is used instead. See below.
   #
   # Provenance requires the repository to be public.
   npm:
