@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <title>queryfall</title>
+  <rect width="80" height="80" rx="16" fill="#0d1220"/>
+  <g stroke-linecap="round" stroke-width="9">
+    <path stroke="#e8ecf6" d="M15 19h50"/>
+    <path stroke="#5b9dff" d="M15 34h16"/>
+    <path stroke="#ffb454" d="M29 48h18"/>
+    <path stroke="#5b9dff" d="M46 62h19"/>
+  </g>
+</svg>
