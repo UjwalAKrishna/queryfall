@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>queryfall</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1><img src="favicon.svg" alt="" width="22" height="22">queryfall</h1>
+  <a id="app-link" href="./" target="_blank" rel="noopener">Open the app</a>
+  <ul id="targets" aria-label="What is captured"></ul>
+  <span id="offline" role="status" hidden>Session ended</span>
+  <label class="switch" title="Run one request at a time, so that every call can be matched exactly">
+    <input type="checkbox" id="serial"> Serial mode
+  </label>
+  <button type="button" id="faults-toggle" aria-expanded="false" aria-controls="faults">Faults</button>
+  <button type="button" id="clear">Clear</button>
+</header>
+
+<section id="faults" hidden aria-label="Fault rules">
+  <form id="fault-form">
+    <label>Do this
+      <select name="action">
+        <option value="delay">Add latency</option>
+        <option value="fail">Fail</option>
+      </select>
+    </label>
+    <label id="ms-field">Milliseconds
+      <input name="ms" type="number" min="1" max="600000" value="500" required>
+    </label>
+    <label class="grow">to queries and Redis commands that contain
+      <input name="match" required placeholder="FROM orders, or /^select .* customers/i" autocomplete="off" spellcheck="false">
+    </label>
+    <button type="submit" class="primary">Add rule</button>
+  </form>
+  <p id="fault-error" role="alert"></p>
+  <ul id="fault-list"></ul>
+</section>
+
+<main>
+  <nav aria-label="Requests">
+    <div class="filter">
+      <input id="filter" type="search" placeholder="Filter by method, path or status" aria-label="Filter requests" autocomplete="off" spellcheck="false">
+    </div>
+    <ol id="requests"></ol>
+    <button type="button" id="unattributed" hidden></button>
+  </nav>
+  <article id="detail" tabindex="-1"></article>
+</main>
+</body>
+</html>
