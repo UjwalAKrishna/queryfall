@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 80" width="330" height="80" role="img" aria-labelledby="t">
+  <title id="t">queryfall</title>
+  <g fill="none" stroke-linecap="round" stroke-width="8">
+    <path stroke="#7a879f" d="M10 17h52"/>
+    <path stroke="#3f82e8" d="M10 33h16M42 63h20"/>
+    <path stroke="#d08016" d="M25 48h18"/>
+  </g>
+  <text x="84" y="54" textLength="236" lengthAdjust="spacingAndGlyphs" font-family="ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="42" font-weight="700" fill="#7a879f">query<tspan fill="#d08016">fall</tspan></text>
+</svg>

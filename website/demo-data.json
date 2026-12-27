@@ -1,0 +1,73 @@
+{
+  "product": "queryfall",
+  "tagline": "See which queries, Redis commands and calls each request caused. Any stack.",
+  "install": "npx queryfall run -- npm run dev",
+  "url": "https://queryfall.pages.dev",
+  "accent": "#ffb454",
+  "og": {
+    "command": "queryfall diff 1 2",
+    "text": "a \u001b[2m#1\u001b[0m \u001b[32m200\u001b[0m GET /orders  299 ms  13 sql, 2 redis, 1 http  \u001b[33mN+1: 12 repeated calls\u001b[0m\nb \u001b[2m#2\u001b[0m \u001b[32m200\u001b[0m GET /orders?join  31 ms  1 sql, 1 redis\n\n\u001b[31m+\u001b[0m 0 -> 1      - -> 15 ms           sql   SELECT o.id, o.total, c.name AS customer FROM order...\n\u001b[32m-\u001b[0m 12 -> 0     179 ms -> -          sql   SELECT name FROM customers WHERE id = ?\n\u001b[32m-\u001b[0m 1 -> 0      48 ms -> -           http  GET http://127.0.0.1:61590/rates/eur\n\u001b[32m-\u001b[0m 1 -> 0      4.4 ms -> -          redis SET rate:eur ...\n\u001b[32m-\u001b[0m 1 -> 0      20 ms -> -           sql   SELECT id, customer_id, total FROM orders ORDER BY ...\n"
+  },
+  "scenes": [
+    {
+      "title": "Start",
+      "caption": "Put queryfall in front of the command you already use.",
+      "hold": 4500,
+      "steps": [
+        {
+          "type": "command",
+          "text": "queryfall run --serial -- node app.js"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[1mqueryfall 1.0.0\u001b[0m\n  open       \u001b[36mhttp://localhost:18300\u001b[0m  (your app gets PORT=61596)\n  inspector  \u001b[36mhttp://localhost:18301\u001b[0m\n  postgres   127.0.0.1:61591 (DATABASE_URL from environment)\n  redis      127.0.0.1:61592 (REDIS_URL from environment)\n  outbound   HTTP_PROXY and HTTPS_PROXY\n  matching   serial, exact\nshop listening on 61596\n"
+        }
+      ]
+    },
+    {
+      "title": "List",
+      "caption": "The first request ran the same query twelve times.",
+      "hold": 4500,
+      "steps": [
+        {
+          "type": "command",
+          "text": "queryfall list"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[2m#1\u001b[0m \u001b[32m200\u001b[0m GET /orders  299 ms  13 sql, 2 redis, 1 http  \u001b[33mN+1: 12 repeated calls\u001b[0m\n\u001b[2m#2\u001b[0m \u001b[32m200\u001b[0m GET /orders?join  31 ms  1 sql, 1 redis\n\u001b[2m#3\u001b[0m \u001b[32m200\u001b[0m POST /checkout  48 ms  4 sql, 1 redis\n\u001b[2m9 calls matched no request\u001b[0m\n"
+        }
+      ]
+    },
+    {
+      "title": "Waterfall",
+      "caption": "Every call of one request, in order, with how it was matched.",
+      "hold": 5500,
+      "steps": [
+        {
+          "type": "command",
+          "text": "queryfall show 3"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[2m#3\u001b[0m \u001b[32m200\u001b[0m POST /checkout  48 ms  4 sql, 1 redis\n\n\u001b[1mWaterfall\u001b[0m\n    2.8 ms   0.7 ms \u001b[36m █                      \u001b[0m \u001b[32mexact   \u001b[0m sql   BEGIN\n    4.0 ms    11 ms \u001b[36m  ██████                \u001b[0m \u001b[32mexact   \u001b[0m sql   UPDATE orders SET total = t...\n     16 ms    15 ms \u001b[36m       ███████          \u001b[0m \u001b[32mexact   \u001b[0m sql   SELECT total FROM orders WH...\n     31 ms   0.4 ms \u001b[36m               █        \u001b[0m \u001b[32mexact   \u001b[0m sql   COMMIT\n     33 ms    14 ms \u001b[36m                ███████ \u001b[0m \u001b[32mexact   \u001b[0m redis INCR checkouts\n"
+        }
+      ]
+    },
+    {
+      "title": "Compare",
+      "caption": "After the fix, one join replaces thirteen queries. Exit code 1 means the calls differ.",
+      "hold": 6000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "queryfall diff 1 2"
+        },
+        {
+          "type": "output",
+          "text": "a \u001b[2m#1\u001b[0m \u001b[32m200\u001b[0m GET /orders  299 ms  13 sql, 2 redis, 1 http  \u001b[33mN+1: 12 repeated calls\u001b[0m\nb \u001b[2m#2\u001b[0m \u001b[32m200\u001b[0m GET /orders?join  31 ms  1 sql, 1 redis\n\n\u001b[31m+\u001b[0m 0 -> 1      - -> 15 ms           sql   SELECT o.id, o.total, c.name AS customer FROM order...\n\u001b[32m-\u001b[0m 12 -> 0     179 ms -> -          sql   SELECT name FROM customers WHERE id = ?\n\u001b[32m-\u001b[0m 1 -> 0      48 ms -> -           http  GET http://127.0.0.1:61590/rates/eur\n\u001b[32m-\u001b[0m 1 -> 0      4.4 ms -> -          redis SET rate:eur ...\n\u001b[32m-\u001b[0m 1 -> 0      20 ms -> -           sql   SELECT id, customer_id, total FROM orders ORDER BY ...\n"
+        }
+      ]
+    }
+  ]
+}

@@ -188,7 +188,7 @@ try {
   if (seconds < 30 || seconds > 60 || size >= MP4_LIMIT) throw new Error('demo.mp4 must be 30-60 s and under 10 MB');
   await makeGif(mp4, fromRepo('assets/demo.gif'), workDir);
   await copyFile(mp4, fromRepo('website/demo.mp4'));
-  await ffmpeg('-ss', '19', '-i', mp4, '-frames:v', '1', '-q:v', '4', fromRepo('website/poster.jpg'));
+  await ffmpeg('-ss', '19', '-i', mp4, '-vf', 'scale=1280:-2', '-frames:v', '1', '-q:v', '5', fromRepo('website/poster.jpg'));
 } finally {
   await rm(workDir, { recursive: true, force: true, maxRetries: 5 });
 }

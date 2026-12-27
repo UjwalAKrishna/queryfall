@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>queryfall: a debug toolbar for any stack</title>
+<meta name="description" content="See the Postgres queries, Redis commands and outbound calls each HTTP request to your local app caused. Works with any language, needs no code change.">
+<link rel="canonical" href="https://queryfall.pages.dev/">
+<meta name="theme-color" content="#070a13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="queryfall: a debug toolbar for any stack">
+<meta property="og:description" content="See which queries, Redis commands and outbound calls each request caused.">
+<meta property="og:url" content="https://queryfall.pages.dev/">
+<meta property="og:image" content="https://queryfall.pages.dev/og-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="queryfall diff showing twelve repeated queries replaced by one join">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="queryfall: a debug toolbar for any stack">
+<meta name="twitter:description" content="See which queries, Redis commands and outbound calls each request caused.">
+<meta name="twitter:image" content="https://queryfall.pages.dev/og-preview.png">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+<link rel="stylesheet" href="terminal-player.css?v=1">
+<link rel="stylesheet" href="styles.css?v=1">
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"></div>
+<div class="backdrop" aria-hidden="true"><i class="rain"></i><i class="glow one"></i><i class="glow two"></i></div>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="logo.svg?v=1" alt="queryfall" width="148" height="36"></a>
+    <nav aria-label="Primary">
+      <a class="wide-only" href="#matching">Matching</a>
+      <a class="wide-only" href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a class="wide-only" href="#faq">FAQ</a>
+      <a class="nav-gh" href="https://github.com/UjwalAKrishna/queryfall">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">For local development. Any language.</p>
+      <h1 id="hero-title">See every query <span class="grad">a request causes.</span></h1>
+      <p class="lede">queryfall is a debug toolbar that lives outside your app. Put it in front of your dev command and it shows the Postgres queries, Redis commands and outbound calls behind each request.</p>
+      <div class="ring pill">
+        <div class="command">
+          <span class="dollar" aria-hidden="true">$</span>
+          <pre tabindex="0"><code id="hero-command">npx queryfall run -- npm run dev</code></pre>
+          <button type="button" class="copy" data-copy="hero-command" aria-label="Copy the start command">Copy</button>
+        </div>
+      </div>
+      <p class="actions">
+        <a class="button primary magnetic" href="https://github.com/UjwalAKrishna/queryfall">View on GitHub</a>
+        <a class="button magnetic" href="#demo">Watch the demo</a>
+      </p>
+      <p class="note">Node.js 22 or later. No runtime dependencies. MIT licence.</p>
+    </div>
+    <div class="stage">
+      <h2 class="visually-hidden">Replay of the real output</h2>
+      <div class="tilt"><div id="terminal"><p class="fallback">The interactive replay needs JavaScript. The video further down shows the inspector.</p></div></div>
+      <p class="stage-note">Real output of the example shop in the repository, which runs on small fake databases.</p>
+    </div>
+  </section>
+
+  <section class="wrap section split" aria-labelledby="problem-title">
+    <div data-reveal>
+      <p class="kicker">The problem</p>
+      <h2 id="problem-title">The page is slow. The code looks fine.</h2>
+    </div>
+    <div class="prose" data-reveal>
+      <p>Some frameworks come with a toolbar that shows the queries behind a page. Many stacks have nothing like it, so you read database logs and try to work out which line belongs to which request.</p>
+      <p>queryfall sits on the network instead of inside the framework. It speaks the Postgres and Redis protocols, so it does not matter what your app is written in, and there is nothing to install in it.</p>
+    </div>
+  </section>
+
+  <section id="matching" class="wrap section" aria-labelledby="matching-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Matching</p>
+      <h2 id="matching-title">It tells you when it is guessing</h2>
+      <p>A database connection does not say which request it works for. So every call is labelled: <strong>exact</strong>, or only <strong>probable</strong>.</p>
+    </div>
+    <div class="sim glass" id="sim" data-reveal hidden>
+      <div class="modes" role="group" aria-label="How calls are matched">
+        <button type="button" data-mode="time" aria-pressed="true">By time</button>
+        <button type="button" data-mode="trace" aria-pressed="false">Trace ids</button>
+        <button type="button" data-mode="serial" aria-pressed="false">Serial mode</button>
+      </div>
+      <div class="track" aria-hidden="true"></div>
+      <p class="sim-text" id="sim-text" role="status"></p>
+      <p class="sim-note">Illustration. The colour of a call is the request that really made it; the row is where it was put.</p>
+    </div>
+    <div class="labels">
+      <article class="card" data-reveal>
+        <h3><span class="tag exact">exact</span> Trace ids</h3>
+        <p>The SQL has a comment with the <code>traceparent</code> or <code>x-request-id</code> of one request. queryfall adds both headers to requests that have none. Right under any concurrency.</p>
+      </article>
+      <article class="card" data-reveal>
+        <h3><span class="tag exact">exact</span> Serial mode</h3>
+        <p>Requests wait in a queue so that one runs at a time. Right as long as your app does no background work of its own meanwhile.</p>
+      </article>
+      <article class="card" data-reveal>
+        <h3><span class="tag">probable</span> By time</h3>
+        <p>The call started while the request was running. Fine for one request at a time. With many overlapping ones it is wrong more often than right.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="features" class="wrap section" aria-labelledby="features-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Features</p>
+      <h2 id="features-title">What you can do with it</h2>
+    </div>
+    <div class="bento">
+      <article class="card span4 fall-card" data-reveal>
+        <h3>Find the N+1</h3>
+        <p>Statements that differ only in their values count as one shape. When a shape repeats five times or more in a request, it is flagged.</p>
+        <div class="mini" aria-hidden="true">
+          <span class="r"></span><span class="h"></span><span class="r"></span><span class="p"></span>
+          <span class="p n"></span><span class="p n"></span><span class="p n"></span><span class="p n"></span><span class="p n"></span><span class="p n"></span>
+        </div>
+        <pre tabindex="0"><code><b class="y">12x</b> SELECT name FROM customers WHERE id = ?   <span class="d">12 different values</span></code></pre>
+      </article>
+      <article class="card span2" data-reveal>
+        <h3>Compare two runs</h3>
+        <p>Change the code, load the page again, and see which calls are gone, new or repeated a different number of times.</p>
+        <p class="swap" aria-hidden="true"><b>12</b><i></i><b>0</b></p>
+      </article>
+      <article class="card span2" data-reveal>
+        <h3>Make it slow, or make it fail</h3>
+        <p>Add latency to the queries that match a text or a regular expression, or fail them. A failed query never reaches the server, and the open transaction is aborted as after a real error.</p>
+      </article>
+      <article class="card span2" data-reveal>
+        <h3>Outbound calls too</h3>
+        <p>Plain HTTP calls show method, URL and status. HTTPS stays encrypted: you see the host, time and size.</p>
+      </article>
+      <article class="card span2" data-reveal>
+        <h3>Works in a pipe</h3>
+        <p><code>run --json</code> prints one object per request. <code>diff</code> exits with 1 when two requests made different calls.</p>
+      </article>
+      <article class="card span3" data-reveal>
+        <h3>Stays on your machine</h3>
+        <p>Everything is kept in memory and is gone when the session ends. The proxies and the inspector listen on loopback only. Database passwords are never recorded; values are, unless you pass <code>--no-params</code>.</p>
+      </article>
+      <article class="card span3" data-reveal>
+        <h3>What it does not do</h3>
+        <p>No MySQL or MongoDB, no TLS to the database, no request bodies, and nothing for production. An app that is configured with <code>PGHOST</code> or a socket instead of a URL bypasses it.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="how-title">
+    <div class="head" data-reveal>
+      <p class="kicker">How it works</p>
+      <h2 id="how-title">Three proxies around your app</h2>
+    </div>
+    <ol class="steps" data-reveal>
+      <li><span class="num" aria-hidden="true">1</span><h3>It starts your command</h3><p><code>DATABASE_URL</code>, <code>REDIS_URL</code> and <code>PORT</code> point at local proxies. URLs are read from the environment or from <code>.env</code>.</p></li>
+      <li><span class="num" aria-hidden="true">2</span><h3>You use your app</h3><p>Open <code>localhost:18300</code>. Queries and answers pass through while queryfall reads along.</p></li>
+      <li><span class="num" aria-hidden="true">3</span><h3>You read the waterfall</h3><p>The inspector on <code>localhost:18301</code> shows each request with its calls as they happen.</p></li>
+    </ol>
+  </section>
+
+  <section id="demo" class="wrap section" aria-labelledby="demo-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Demo</p>
+      <h2 id="demo-title">The inspector in under a minute</h2>
+    </div>
+    <div class="video ring" data-reveal>
+      <video controls muted playsinline preload="none" poster="poster.jpg?v=1" width="1920" height="1080">
+        <source src="demo.mp4?v=1" type="video/mp4">
+        <p>Your browser cannot play this video. <a href="demo.mp4?v=1">Download the demo (MP4)</a>.</p>
+      </video>
+    </div>
+  </section>
+
+  <section id="install" class="wrap section" aria-labelledby="install-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Install</p>
+      <h2 id="install-title">Keep your command, add a prefix</h2>
+      <p>You need Node.js 22 or later to run queryfall. Your app can be anything that reads the URL variables.</p>
+    </div>
+    <div class="tabs glass" data-tabs data-reveal>
+      <div class="panel" id="panel-npx">
+        <h3>npx</h3>
+        <p>Nothing to install first. Everything after <code>--</code> is your own command.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-npx">npx queryfall run -- npm run dev</code></pre>
+          <button type="button" class="copy" data-copy="snippet-npx" aria-label="Copy the npx command">Copy</button>
+        </div>
+      </div>
+      <div class="panel" id="panel-global">
+        <h3>Global</h3>
+        <p>Adds the <code>queryfall</code> command.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-global">npm install --global queryfall
+queryfall run --serial -- npm run dev</code></pre>
+          <button type="button" class="copy" data-copy="snippet-global" aria-label="Copy the global install commands">Copy</button>
+        </div>
+      </div>
+      <div class="panel" id="panel-port">
+        <h3>Fixed port</h3>
+        <p>For an app that ignores <code>PORT</code>, say where it listens.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-port">npx queryfall run --app-port 5000 -- flask run --port 5000</code></pre>
+          <button type="button" class="copy" data-copy="snippet-port" aria-label="Copy the fixed port command">Copy</button>
+        </div>
+      </div>
+      <div class="panel" id="panel-example">
+        <h3>Example</h3>
+        <p>A shop with an N+1 and its own fake databases, to try queryfall without an app.</p>
+        <div class="console">
+          <pre tabindex="0"><code id="snippet-example">git clone https://github.com/UjwalAKrishna/queryfall.git
+cd queryfall
+npm ci
+npm run example</code></pre>
+          <button type="button" class="copy" data-copy="snippet-example" aria-label="Copy the example commands">Copy</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap section narrow" aria-labelledby="faq-title">
+    <div class="head" data-reveal>
+      <p class="kicker">FAQ</p>
+      <h2 id="faq-title">Common questions</h2>
+    </div>
+    <div class="faq" data-reveal>
+      <details><summary>Do I have to change my app?</summary><p>No, as long as it reads <code>DATABASE_URL</code> and <code>REDIS_URL</code>. If your variables have other names, pass them with <code>--database-env</code> and <code>--redis-env</code>.</p></details>
+      <details><summary>Which clients have been tested?</summary><p>The Node.js clients <code>pg</code> and <code>ioredis</code>, against PostgreSQL 14 and 18 and Redis 6 and 8. Clients in other languages speak the same protocols but are not part of the test suite. Please open an issue if one misbehaves.</p></details>
+      <details><summary>My database requires TLS.</summary><p>That is not supported. A URL with <code>sslmode=require</code> or <code>rediss://</code> is left as it is, and the start-up lines say that it is not captured.</p></details>
+      <details><summary>Can I run it in production?</summary><p>No. Every statement goes through one Node.js process, and serial mode queues traffic on purpose.</p></details>
+      <details><summary>How do I get exact matches without the queue?</summary><p>Have your database library copy the <code>traceparent</code> or <code>x-request-id</code> header into a SQL comment, as sqlcommenter libraries do.</p></details>
+      <details><summary>Does it send anything anywhere?</summary><p>No. The only connections are the ones your app makes.</p></details>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="cta-title">
+    <div class="ring cta" data-reveal>
+      <div class="cta-inner">
+        <h2 id="cta-title">Look behind your next request.</h2>
+        <div class="console compact">
+          <pre tabindex="0"><code id="cta-command">npx queryfall run -- npm run dev</code></pre>
+          <button type="button" class="copy" data-copy="cta-command" aria-label="Copy the start command">Copy</button>
+        </div>
+        <p class="actions">
+          <a class="button primary magnetic" href="https://github.com/UjwalAKrishna/queryfall">View on GitHub</a>
+          <a class="button magnetic" href="https://github.com/UjwalAKrishna/queryfall/issues">Report an issue</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>queryfall is released under the <a href="https://github.com/UjwalAKrishna/queryfall/blob/main/LICENSE">MIT licence</a>.</p>
+    <ul>
+      <li><a href="https://github.com/UjwalAKrishna/queryfall">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/queryfall">npm</a></li>
+      <li><a href="https://github.com/UjwalAKrishna/queryfall/issues">Issues</a></li>
+      <li><a href="https://github.com/UjwalAKrishna/queryfall#readme">Documentation</a></li>
+    </ul>
+  </div>
+</footer>
+<p id="status" class="visually-hidden" role="status"></p>
+</body>
+</html>
