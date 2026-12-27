@@ -214,8 +214,12 @@ test("the shop: trace comments stay exact without serial mode", async (t) => {
   await finished(12);
   for (const record of records()) {
     const id = new URL(record.url, "http://shop").searchParams.get("id");
+    // The Redis client may still be setting up its connection, which carries no trace id.
+    const queries = record.events.filter(
+      (event) => event.source === "postgres",
+    );
     assert.deepEqual(
-      record.events.map((event) => [event.via, event.params]),
+      queries.map((event) => [event.via, event.params]),
       [["trace", [id]]],
     );
   }
