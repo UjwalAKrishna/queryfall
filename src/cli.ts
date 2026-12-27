@@ -13,6 +13,8 @@ import { run } from "./run.ts";
 import type { RequestDetail, RequestDiff, SessionState } from "./types.ts";
 
 const paint = painter(useColor(process.stdout, process.env));
+/** Terminal width. A pipe has none, so the usual variable can set it. */
+const width = process.stdout.columns ?? (Number(process.env.COLUMNS) || 120);
 const print = (text: string) => process.stdout.write(`${text}\n`);
 const log = (text: string) => process.stderr.write(`${text}\n`);
 
@@ -73,7 +75,6 @@ async function main(argv: string[]): Promise<number> {
         command.uiPort,
         `requests/${command.id}`,
       );
-      const width = process.stdout.columns ?? 120;
       print(
         command.json
           ? JSON.stringify(detail)
@@ -87,9 +88,7 @@ async function main(argv: string[]): Promise<number> {
         `diff?a=${command.a}&b=${command.b}`,
       );
       print(
-        command.json
-          ? JSON.stringify(diff)
-          : formatDiff(diff, paint, process.stdout.columns ?? 120),
+        command.json ? JSON.stringify(diff) : formatDiff(diff, paint, width),
       );
       return diff.sameCalls ? 0 : 1;
     }
