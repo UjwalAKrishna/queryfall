@@ -8,7 +8,6 @@ import path from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createShopDatabase } from "../examples/shop/database.ts";
-import { freePort } from "../src/net.ts";
 import type { RequestDetail, RequestDiff } from "../src/types.ts";
 import { createFakeRedis } from "./fakes/redis.ts";
 import { serve, until } from "./helpers/tools.ts";
@@ -31,6 +30,13 @@ const clean = () => {
   }
   return env as NodeJS.ProcessEnv;
 };
+
+/**
+ * A port for the CLI to listen on. "Any free port" would come from the range that outgoing
+ * connections use, so another test could take it before the CLI does.
+ */
+let lastPort = 18309;
+const nextPort = () => ++lastPort;
 
 /** Runs the CLI to its end without blocking the servers in this process. */
 async function cli(args: string[], env = clean(), cwd = process.cwd()) {
@@ -68,8 +74,8 @@ async function startShop(t: TestContext, flags: string[] = []) {
     `postgres://shop:secret@127.0.0.1:${await serve(t, createShopDatabase(1))}/shop`;
   env.REDIS_URL =
     TEST_REDIS_URL ?? `redis://127.0.0.1:${await serve(t, createFakeRedis())}`;
-  const port = await freePort();
-  const uiPort = await freePort();
+  const port = nextPort();
+  const uiPort = nextPort();
   const child = spawn(
     process.execPath,
     [
@@ -263,9 +269,9 @@ test("the shop: a fault rule reaches the app as a database error", async (t) => 
 
 const ports = async () => [
   "--port",
-  `${await freePort()}`,
+  `${nextPort()}`,
   "--ui-port",
-  `${await freePort()}`,
+  `${nextPort()}`,
 ];
 
 test("the exit code of the command is passed on, with its environment set", async () => {
@@ -360,7 +366,7 @@ test("problems at start-up give exit code 2 and a reason", async (t) => {
     /port \d+ is not available; choose another one with --port/,
   );
 
-  const nobody = await cli(["list", "--ui-port", `${await freePort()}`]);
+  const nobody = await cli(["list", "--ui-port", `${nextPort()}`]);
   assert.equal(nobody.code, 2);
   assert.match(nobody.stderr, /no queryfall session/);
   assert.equal((await cli(["run"])).code, 2);
