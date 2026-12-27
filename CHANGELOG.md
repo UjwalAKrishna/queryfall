@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows Keep a Changelog and the project uses Semantic Versioning.
+
+## [1.0.0] - Unreleased
+
+Initial release.
+
+### Added
+
+- `queryfall run`: HTTP reverse proxy in front of the app, wire-protocol proxies for Postgres and Redis and a forward proxy for outbound calls behind it
+- Request list, per-request waterfall, N+1 grouping and diff of two requests in a local web page
+- Matching labelled exact (trace ids, serial mode) or probable (time)
+- Fault rules that delay or fail matching queries and Redis commands
+- `queryfall list`, `show` and `diff`, and `--json` output
