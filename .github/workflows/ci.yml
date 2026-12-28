@@ -57,6 +57,25 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  python:
+    name: Python clients
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: npm ci
+      - run: pip install -r test/python/requirements.txt
+      - run: node --test --test-timeout=60000 test/python.test.ts
+        env:
+          TEST_PYTHON: python
+
   # The example app and the end-to-end tests against real servers instead of the fakes.
   services:
     name: real Postgres ${{ matrix.postgres }} and Redis ${{ matrix.redis }}
