@@ -11,8 +11,8 @@ import type {
 /** Statements that repeat for good reasons and say nothing about an N+1. */
 const HOUSEKEEPING = {
   postgres:
-    /^(?:(?:begin|start|commit|end|rollback|savepoint|release|set|reset|discard|show|deallocate)\b|select \?$)/i,
-  redis: /^(?:PING|MULTI|EXEC)$/,
+    /^(?:(?:begin|start|commit|end|rollback|savepoint|release|set|reset|discard|show|deallocate)\b|select \?$|select pg_advisory_unlock_all\(\); close all\b)/i,
+  redis: /^(?:PING|MULTI|EXEC|(?:HELLO|AUTH|CLIENT|SELECT)\b.*)$/,
   http: null,
 };
 

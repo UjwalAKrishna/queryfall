@@ -75,7 +75,7 @@ test("grouping flags repeated shapes from the threshold on", () => {
   assert.equal(group?.time, 10);
 });
 
-test("transaction control and pings are never an N+1", () => {
+test("transaction control, pings and connection set-up are never an N+1", () => {
   const many = (shape: string, source: CaptureEvent["source"] = "postgres") =>
     groupEvents(
       Array.from({ length: 9 }, () => event(shape, [], { source })),
@@ -84,6 +84,13 @@ test("transaction control and pings are never an N+1", () => {
   assert.equal(many("BEGIN"), false);
   assert.equal(many("SELECT ?"), false);
   assert.equal(many("PING", "redis"), false);
+  for (const shape of ["HELLO * AUTH ***", "AUTH ***", "CLIENT SETINFO ..."])
+    assert.equal(many(shape, "redis"), false, shape);
+  // What asyncpg sends each time a connection goes back to its pool.
+  assert.equal(
+    many("SELECT pg_advisory_unlock_all(); CLOSE ALL; UNLISTEN *; RESET ALL"),
+    false,
+  );
   assert.equal(many("SET user:* ...", "redis"), true);
   assert.equal(many("SELECT ? FROM t"), true);
 });
