@@ -60,6 +60,9 @@ start. `list` and `show` exit 0, or 2 on error. `diff` exits 0 when both request
 
 - Bytes are forwarded unchanged unless a fault rule matches. If a stream cannot be parsed, that connection falls back to plain
   forwarding and stops being recorded.
+- Bind values sent in binary are shown as text for numbers, text, UUID, dates and times, JSON and one-dimensional arrays, and as
+  hexadecimal bytes otherwise.
+- Commands that only set up a connection (`HELLO`, `AUTH`, `CLIENT`, `SELECT`, the reset of a pool) never count as an N+1.
 - Nothing is labelled exact on timing alone unless serial mode had a single request in flight.
 - Passwords in the Postgres startup and Redis `AUTH` / `HELLO` are never recorded.
 - Everything stays in memory. The only network connections are the ones the app makes.
@@ -70,12 +73,14 @@ start. `list` and `show` exit 0, or 2 on error. `diff` exits 0 when both request
 Runtime: none. Node.js 22 or later.
 
 Development: `typescript`, `@biomejs/biome`, `@types/node`; `pg` and `ioredis` (real client libraries, used by the tests and the
-example app to exercise the proxies), `@types/pg`.
+example app to exercise the proxies), `@types/pg`. The Python tests need a virtual environment with
+`test/python/requirements.txt`: `psycopg`, `psycopg2`, `pg8000`, `asyncpg`, `redis`.
 
 ## Tests
 
 - Unit: SQL shapes and comments, RESP and Postgres framing split at every byte, grouping, diff, fault rules, URL rewriting.
 - Integration with in-repo protocol-level fake Postgres and Redis servers and the real `pg` and `ioredis` clients.
+- The same fakes with Python client libraries and a Python version of the example app, when `TEST_PYTHON` names an interpreter.
 - Correlation under concurrency in all modes against known ground truth.
 - End to end: the built CLI running the example app.
 - CI also runs the example app against real Postgres and Redis service containers.

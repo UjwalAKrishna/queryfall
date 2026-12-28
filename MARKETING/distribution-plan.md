@@ -52,7 +52,7 @@ git push origin v1.0.0
 
 ## 5. Before announcing
 
-- [ ] Try it on a real project in a language other than JavaScript. The test suite only covers the Node.js clients `pg` and `ioredis`, and the first question will be about Python, Ruby or Go.
+- [ ] Try it on a real Python project with a real database, and on one in Ruby or Go. The test suite covers the Node.js clients `pg` and `ioredis`, and five Python clients against fake servers only.
 - [ ] Add what you learn to "What has been tested" in the README
 - [ ] Fill in the placeholders in `launch-pack.md`
 

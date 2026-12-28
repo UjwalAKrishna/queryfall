@@ -32,6 +32,14 @@ TEST_DATABASE_URL=postgres://user:password@localhost:5432/scratch TEST_REDIS_URL
 
 The example creates the tables `customers` and `orders`, so use a scratch database.
 
+To run the tests with Python client libraries, install them into a virtual environment and name its interpreter. Without `TEST_PYTHON` these tests are skipped.
+
+```sh
+python -m venv .venv
+.venv/bin/pip install -r test/python/requirements.txt
+TEST_PYTHON=.venv/bin/python npm test
+```
+
 ## Layout
 
 | Path | What it does |
@@ -43,6 +51,7 @@ The example creates the tables `customers` and `orders`, so use a scratch databa
 | `src/shape.ts`, `src/analyze.ts` | Statement shapes, N+1 grouping, diff |
 | `ui/` | The inspector page |
 | `test/fakes/` | Fake Postgres and Redis servers |
+| `test/python/` | The steps each Python client library runs |
 
 `test/correlation.test.ts` checks the matching against known ground truth under concurrent load. A change that labels a wrong match as exact must fail there.
 

@@ -14,7 +14,7 @@ npx queryfall run -- npm run dev
 
 [![The queryfall inspector showing an N+1 and its waterfall](assets/demo.gif)](assets/demo.mp4)
 
-queryfall starts your dev command with `DATABASE_URL`, `REDIS_URL` and `PORT` pointing at local proxies. It speaks the wire protocols, so it works for Node, Python, Go, Ruby, PHP, Java or anything else that reads those variables. For local development only.
+queryfall starts your dev command with `DATABASE_URL`, `REDIS_URL` and `PORT` pointing at local proxies. It reads the wire protocols and not your code, so the language of the app does not matter as long as it reads those variables. It has been tested with [Node.js and Python clients](#what-has-been-tested). For local development only.
 
 ## Quick start
 
@@ -46,6 +46,14 @@ No app or database at hand? The repository has an example that brings fake ones:
 ```sh
 git clone https://github.com/UjwalAKrishna/queryfall.git && cd queryfall
 npm ci && npm run example
+```
+
+The same shop in Python (psycopg, redis-py and the standard library) is in [examples/python](examples/python/app.py). To run it in a virtual environment:
+
+```sh
+python -m venv .venv
+.venv/bin/pip install -r examples/python/requirements.txt   # Windows: .venv\Scripts\pip
+EXAMPLE_PYTHON=.venv/bin/python npm run example
 ```
 
 Then open <http://localhost:18300/orders>, <http://localhost:18300/orders?join> and the inspector.
@@ -164,9 +172,19 @@ Everything stays in memory and is gone when the session ends. queryfall makes no
 
 ## What has been tested
 
-- With real servers in CI: PostgreSQL 14 and 18, Redis 6 and 8, through the `pg` and `ioredis` clients.
-- With in-repo fake servers on Linux, macOS and Windows: Node.js 22, 24 and 26.
-- Not tested: clients in other languages. They speak the same protocols, but if one misbehaves please open an issue with its name and version.
+| Client | Version | Server | Exercised |
+| :-- | :-- | :-- | :-- |
+| `pg`, `ioredis` (Node.js) | 8.23, 6.2 | PostgreSQL 14 and 18, Redis 6 and 8, in CI; fake servers on Linux, macOS and Windows with Node.js 22, 24 and 26 | Statements with values, prepared statements, transactions, `COPY`, pipelines, pub/sub, errors, fault rules |
+| `psycopg` (Python) | 3.3.11 | Fake server | Binary values, automatic prepared statements, pipeline mode, `COPY`, transactions, errors, fault rules |
+| `psycopg2` | 2.9.13 | Fake server | The same without prepared statements and pipelines, which it does not have |
+| `pg8000` | 1.31.8 | Fake server | Statements with values, `COPY`, transactions, errors, fault rules |
+| `asyncpg` | 0.32.0 | Fake server | Pool, prepared statements, `executemany`, transactions, errors, fault rules |
+| `redis` (redis-py) | 8.2.1 | Fake server | RESP2 and RESP3, pipelines, transactions, pub/sub, errors, fault rules; `redis.asyncio` with parallel connections |
+
+- The Python clients ran on Python 3.11 on Windows only, against the protocol-level fakes in `test/fakes/`, **not against a real PostgreSQL or Redis**. The Python example app ran behind the command line in the same way.
+- psycopg2 puts values into the SQL text, so they show up there and not as separate values. `--no-params` still removes them.
+- Values that a client sends in binary are shown as text for the common types: numbers, text, UUID, dates and times, JSON and one-dimensional arrays of these. Other types are shown as hexadecimal bytes.
+- Not tested: SQLAlchemy, Django and other layers on top of these clients, and clients in other languages. If one misbehaves, please open an issue with its name and version.
 
 ## Tech stack
 

@@ -20,7 +20,7 @@ First comment:
 >
 > The hard part is knowing which request a query belongs to, because the connection does not say. So every call is labelled. With trace ids in SQL comments, or in serial mode, where requests run one at a time, the match is exact. Otherwise it goes by time and says "probable".
 >
-> It is for local development only, and does not support MySQL, MongoDB or TLS to the database. The automated tests use the Node.js clients pg and ioredis. If a client in your language misbehaves, its name and version is the most useful thing you can send me.
+> It is for local development only, and does not support MySQL, MongoDB or TLS to the database. The automated tests use the Node.js clients pg and ioredis, and psycopg, psycopg2, pg8000, asyncpg and redis-py from Python (these against fake servers only). If a client in your language misbehaves, its name and version is the most useful thing you can send me.
 
 Gallery captions:
 
@@ -43,7 +43,7 @@ First comment:
 >
 > Failing a query is done by sending the server a statement that must fail and rewriting the error, so that an open transaction is really aborted.
 >
-> Limits: development only, no TLS to the database, no MySQL, HTTPS calls show host and time only. Tested in CI against Postgres 14 and 18 and Redis 6 and 8 with pg and ioredis; other clients are untested. Node 22+, no runtime dependencies.
+> Limits: development only, no TLS to the database, no MySQL, HTTPS calls show host and time only. Tested in CI against Postgres 14 and 18 and Redis 6 and 8 with pg and ioredis, and against fake servers with psycopg, psycopg2, pg8000, asyncpg and redis-py; other clients are untested. Node 22+, no runtime dependencies.
 >
 > [Your own reason for building it.]
 
@@ -65,7 +65,7 @@ Title: A local proxy that shows which HTTP request caused which query
 
 Title: Seeing the queries behind each request without instrumenting the app
 
-> `npx queryfall run -- npm run dev` starts your app with DATABASE_URL and REDIS_URL pointing at local proxies and shows a waterfall for each request. No import, no middleware. Tested with pg and ioredis.
+> `npx queryfall run -- npm run dev` starts your app with DATABASE_URL and REDIS_URL pointing at local proxies and shows a waterfall for each request. No import, no middleware. Tested with pg and ioredis, and with the common Python clients against fake servers.
 >
 > It needs the app to read those variables. How do you look for N+1 queries today?
 >
@@ -110,4 +110,4 @@ Suggested entry:
 
 **Can I trust it with concurrent requests?** With trace ids or serial mode, yes, within the limits in the README. By time only, no, and it says so.
 
-**Does it work with my ORM?** If it reads `DATABASE_URL` and speaks the Postgres protocol without TLS, it should. Only `pg` and `ioredis` are in the test suite.
+**Does it work with my ORM?** If it reads `DATABASE_URL` and speaks the Postgres protocol without TLS, it should. The test suite has `pg` and `ioredis`, and psycopg, psycopg2, pg8000, asyncpg and redis-py against fake servers. No ORM is in it.
