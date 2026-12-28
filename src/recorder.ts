@@ -21,6 +21,8 @@ export interface NewEvent {
   fault?: string;
   /** SQL comments or header values that may carry a trace id or a request id. */
   hints?: string[];
+  /** When the call really began, if that was before now. */
+  start?: number;
   /** The request that owns the open transaction on the same connection. */
   transactionOwner?: number | null;
 }
@@ -189,7 +191,7 @@ export class Recorder extends EventEmitter<RecorderEvents> {
         input.shape.length > MAX_TEXT
           ? `${input.shape.slice(0, MAX_TEXT)}...`
           : input.shape,
-      start: this.now(),
+      start: input.start ?? this.now(),
       duration: null,
       requestId,
       confidence:

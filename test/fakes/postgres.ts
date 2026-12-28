@@ -55,6 +55,12 @@ const int32 = (value: number) => {
   buffer.writeInt32BE(value);
   return buffer;
 };
+/** int2, int4 and int8, which clients may send in binary. */
+const INTEGER_TYPES = new Set([21, 23, 20]);
+const readInteger = (value: Buffer): bigint =>
+  value.length === 8
+    ? value.readBigInt64BE()
+    : BigInt(value.readIntBE(0, value.length));
 const byte = (value: string) => Buffer.from(value, "latin1");
 
 function rowDescription(fields: string[]): Buffer {
@@ -140,10 +146,12 @@ async function serve(
       socket.write(message("C", tag));
       return;
     }
+    if (/^(?:SET|RESET|DEALLOCATE|CLOSE|UNLISTEN)$/.test(word)) {
+      socket.write(message("C", word));
+      return;
+    }
     if (
-      !/^(?:SELECT|INSERT|UPDATE|DELETE|CREATE|SET|WITH|TRUNCATE|COPY)$/.test(
-        word,
-      )
+      !/^(?:SELECT|INSERT|UPDATE|DELETE|CREATE|WITH|TRUNCATE|COPY)$/.test(word)
     ) {
       fail("42601", `syntax error at or near "${sql.trim().split(/\s/)[0]}"`);
     }
@@ -219,9 +227,16 @@ async function serve(
             "26000",
             `prepared statement "${bind.statement}" does not exist`,
           );
-        const params = bind.values.map(
-          (value) => value?.toString("utf8") ?? null,
-        );
+        const params = bind.values.map((value, index) => {
+          const format =
+            bind.formats.length === 1 ? bind.formats[0] : bind.formats[index];
+          // Clients that leave the type to the server get int4 from Describe.
+          const type = statement.types[index] || 23;
+          if (value && format === 1 && INTEGER_TYPES.has(type)) {
+            return String(readInteger(value));
+          }
+          return value?.toString("utf8") ?? null;
+        });
         portals.set(bind.portal, { sql: statement.sql, params });
         socket.write(message("2"));
         break;
