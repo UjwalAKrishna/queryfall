@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { connect } from "node:net";
+import { connect, createServer } from "node:net";
 import { type TestContext, test } from "node:test";
 import pg from "pg";
 import { FaultRules } from "../src/faults.ts";
 import {
+  describeValues,
   Framer,
   message,
   ProtocolError,
@@ -152,6 +153,101 @@ test("simple and extended queries are recorded with rows, values and time", asyn
     ],
   );
   assert.ok((seen[3]?.duration ?? 0) >= 50, `slept ${seen[3]?.duration} ms`);
+});
+
+test("binary values are readable", () => {
+  // The bytes the send functions of Postgres produce for these values.
+  const cases: [number, string, string][] = [
+    [16, "01", "true"],
+    [21, "fffe", "-2"],
+    [23, "0000002a", "42"],
+    [20, "7fffffffffffffff", "9223372036854775807"],
+    [26, "ffffffff", "4294967295"],
+    [25, "68c3a9", "h\u00e9"],
+    [1082, "0000251a", "2026-01-02"],
+    [1082, "ffffffff", "1999-12-31"],
+    [1082, "7fffffff", "infinity"],
+    [1114, "0002ea5dbb151340", "2026-01-02 03:04:05"],
+    [1114, "0002ea5dbb15137c", "2026-01-02 03:04:05.000060"],
+    [1114, "ffffffffffffffff", "1999-12-31 23:59:59.999999"],
+    [1184, "0002ea5dbb151340", "2026-01-02 03:04:05+00"],
+    [1184, "8000000000000000", "-infinity"],
+    [1083, "0000000292555340", "03:04:05"],
+    [1700, "000300014000000400010929029e", "-12345.0670"],
+    [1700, "0001ffff00000003000a", "0.001"],
+    [1700, "0001000100000000000c", "120000"],
+    [1700, "0000000000000002", "0.00"],
+    [1700, "00000000c0000000", "NaN"],
+    [3802, `01${Buffer.from('{"a": 1}').toString("hex")}`, '{"a": 1}'],
+    [
+      1007,
+      "00000001000000000000001700000002000000010000000400000007000000040000002a",
+      "{7,42}",
+    ],
+    [
+      1009,
+      "000000010000000100000019000000020000000100000003612062ffffffff",
+      '{"a b",NULL}',
+    ],
+    [1007, "000000000000000000000017", "{}"],
+    [17, "00ff", "0x00ff"],
+    // Not what the type should look like: shown as bytes, never an error.
+    [1082, "00", "0x00"],
+    [1114, "7ffffffffffffffe", "0x7ffffffffffffffe"],
+    [1700, "0005000000000000", "0x0005000000000000"],
+    [1007, "00000001", "0x00000001"],
+  ];
+  for (const [type, hex, text] of cases) {
+    const value = Buffer.from(hex, "hex");
+    const bind = {
+      portal: "",
+      statement: "",
+      formats: [1],
+      values: [value],
+      total: 1,
+    };
+    assert.deepEqual(describeValues(bind, [type]), [text], `${type} ${hex}`);
+  }
+});
+
+test("a failed parse takes the time the server needed for it", async (t) => {
+  const slow = createServer((socket) => {
+    let started = false;
+    socket.on("error", () => {});
+    socket.on("data", () => {
+      if (started) {
+        setTimeout(() => {
+          socket.write(message("E", "SERROR", "C42601", "Mbad", ""));
+          socket.write(message("Z", Buffer.from("I")));
+        }, 60);
+        return;
+      }
+      started = true;
+      socket.write(message("R", Buffer.alloc(4)));
+      socket.write(message("Z", Buffer.from("I")));
+    });
+  });
+  const recorder = new Recorder();
+  const proxy = createPgProxy({
+    recorder,
+    faults: new FaultRules(),
+    target: { host: "127.0.0.1", port: await serve(t, slow) },
+    keepValues: true,
+    warn: (text) => assert.fail(text),
+  });
+  const app = connect(await serve(t, proxy), "127.0.0.1");
+  t.after(() => app.destroy());
+  // Version 3.0 and no parameters.
+  app.write(Buffer.from("000000090003000000", "hex"));
+  await once(app, "data");
+  // Parse and Sync without the Execute, as pg8000 and asyncpg send them.
+  app.write(
+    Buffer.concat([message("P", "", "SELEC 1", Buffer.alloc(2)), message("S")]),
+  );
+  await until(() => recorder.unattributed()[0]?.duration != null, "the error");
+  const [event] = recorder.unattributed();
+  assert.equal(event?.error, "42601 bad");
+  assert.ok((event?.duration ?? 0) >= 50, `${event?.duration} ms`);
 });
 
 test("a prepared statement that is reused keeps its text", async (t) => {

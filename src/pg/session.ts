@@ -34,6 +34,8 @@ interface Expected {
   statement?: Statement;
   event?: CaptureEvent;
   injected?: boolean;
+  /** When the client asked for it. */
+  start: number;
   rows: number;
   bytes: number;
 }
@@ -209,7 +211,8 @@ export class PgSession {
   }
 
   #expect(kind: Expected["kind"]): Expected {
-    const expected: Expected = { kind, rows: 0, bytes: 0 };
+    const start = this.#options.recorder.now();
+    const expected: Expected = { kind, start, rows: 0, bytes: 0 };
     this.#expected.push(expected);
     return expected;
   }
@@ -222,7 +225,7 @@ export class PgSession {
     const expected = this.#expect(kind);
     if (sql.trim() === "") return null;
     const fault = this.#options.faults.check(sql);
-    expected.event = this.#record(sql, params, fault?.label);
+    expected.event = this.#record(sql, params, fault?.label, expected.start);
     expected.injected = fault?.fail ?? false;
     return fault;
   }
@@ -231,6 +234,7 @@ export class PgSession {
     sql: string,
     params: string[] | undefined,
     fault: string | undefined,
+    start: number,
   ): CaptureEvent {
     const { recorder, keepValues } = this.#options;
     const { shape, comments } = scanSql(sql);
@@ -239,6 +243,7 @@ export class PgSession {
       text: keepValues ? sql.trim() : shape,
       shape,
       hints: comments,
+      start,
       transactionOwner: this.#inTransaction ? this.#owner : null,
       ...(keepValues && params?.length ? { params } : {}),
       ...(fault ? { fault } : {}),
@@ -286,7 +291,12 @@ export class PgSession {
         );
         const event =
           execute?.event ??
-          this.#record(current.statement.sql, undefined, undefined);
+          this.#record(
+            current.statement.sql,
+            undefined,
+            undefined,
+            current.start,
+          );
         this.#end({ ...current, event }, error);
       }
       for (const expected of abandoned)

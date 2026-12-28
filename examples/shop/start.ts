@@ -1,5 +1,6 @@
 // Runs the shop behind queryfall. Without DATABASE_URL and REDIS_URL it uses the in-repo fake
 // servers, so it works on a machine that has neither database. Extra arguments go to queryfall.
+// EXAMPLE_PYTHON, the path of a Python interpreter, selects the Python version of the shop.
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -23,16 +24,13 @@ env.DATABASE_URL ??= `postgres://shop:secret@127.0.0.1:${await listen(createShop
 env.REDIS_URL ??= `redis://127.0.0.1:${await listen(createFakeRedis({ delay: 1 }), 0)}`;
 
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const python = process.env.EXAMPLE_PYTHON;
+const app = python
+  ? [python, file("../python/app.py")]
+  : [process.execPath, file("./app.js")];
 const child = spawn(
   process.execPath,
-  [
-    file("../../src/cli.ts"),
-    "run",
-    ...process.argv.slice(2),
-    "--",
-    process.execPath,
-    file("./app.js"),
-  ],
+  [file("../../src/cli.ts"), "run", ...process.argv.slice(2), "--", ...app],
   { env, stdio: "inherit" },
 );
 process.on("SIGINT", () => {});

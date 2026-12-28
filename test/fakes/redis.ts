@@ -47,8 +47,10 @@ export function createFakeRedis(options: FakeRedisOptions = {}): Server {
       case "SETEX":
         store.set(key, name === "SETEX" ? (args[2] ?? "") : value);
         return "+OK\r\n";
-      case "INCR": {
-        const next = Number(store.get(key) ?? 0) + 1;
+      case "INCR":
+      case "INCRBY": {
+        const step = name === "INCRBY" ? Number(value) : 1;
+        const next = Number(store.get(key) ?? 0) + step;
         if (Number.isNaN(next))
           return "-ERR value is not an integer or out of range\r\n";
         store.set(key, String(next));
@@ -95,7 +97,16 @@ export function createFakeRedis(options: FakeRedisOptions = {}): Server {
           allowed = args[3] === options.password;
         if (!allowed) return "-WRONGPASS invalid username-password pair\r\n";
         if (args[0] === "3") resp3.add(socket);
-        return `${args[0] === "3" ? "%1" : "*2"}\r\n${bulk("server")}${bulk("redis")}`;
+        const version = resp3.has(socket) ? 3 : 2;
+        const fields = [
+          `${bulk("server")}${bulk("redis")}`,
+          `${bulk("version")}${bulk("7.4.0")}`,
+          `${bulk("proto")}:${version}\r\n`,
+          `${bulk("role")}${bulk("master")}`,
+        ];
+        const head =
+          version === 3 ? `%${fields.length}` : `*${fields.length * 2}`;
+        return `${head}\r\n${fields.join("")}`;
       }
       if (!allowed) return "-NOAUTH Authentication required.\r\n";
       if (name === "MULTI") {

@@ -167,6 +167,103 @@ function shorten(text: string): string {
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE)}...` : text;
 }
 
+/** Text-like types: their binary form is the text itself. */
+const TEXT_TYPES = new Set([18, 19, 25, 114, 705, 1042, 1043]);
+/** Array types of the element types below. The element type is repeated inside the value. */
+const ARRAY_TYPES = new Set([
+  1000, 1005, 1007, 1009, 1014, 1015, 1016, 1021, 1022, 1028, 1115, 1182, 1183,
+  1185, 1231, 2951, 3807, 199,
+]);
+const MAX_ELEMENTS = 20;
+/** Postgres counts dates and times from 2000-01-01. */
+const EPOCH_MS = Date.UTC(2000, 0, 1);
+
+function decodeTimestamp(value: bigint): string | null {
+  if (value === 0x7fffffffffffffffn) return "infinity";
+  if (value === -0x8000000000000000n) return "-infinity";
+  const micros = ((value % 1_000_000n) + 1_000_000n) % 1_000_000n;
+  const date = new Date(Number((value - micros) / 1_000n) + EPOCH_MS);
+  if (Number.isNaN(date.getTime())) return null;
+  const fraction = micros === 0n ? "" : `.${String(micros).padStart(6, "0")}`;
+  return date.toISOString().replace("T", " ").replace(".000Z", fraction);
+}
+
+function decodeDate(days: number): string | null {
+  if (days === 0x7fffffff) return "infinity";
+  if (days === -0x80000000) return "-infinity";
+  const date = new Date(days * 86_400_000 + EPOCH_MS);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toISOString().replace(/T.*/, "");
+}
+
+/** Digits in base 10000 with the position of the first one, a sign and the number of decimals. */
+function decodeNumeric(value: Buffer): string | null {
+  if (value.length < 8) return null;
+  const count = value.readUInt16BE(0);
+  const weight = value.readInt16BE(2);
+  const sign = value.readUInt16BE(4);
+  const decimals = value.readUInt16BE(6);
+  if (sign === 0xc000) return "NaN";
+  if (sign === 0xd000) return "Infinity";
+  if (sign === 0xf000) return "-Infinity";
+  // Extreme exponents would only produce a long run of zeros.
+  if (value.length !== 8 + count * 2 || weight > 50 || decimals > MAX_VALUE)
+    return null;
+  const digit = (index: number) =>
+    String(
+      index >= 0 && index < count ? value.readUInt16BE(8 + index * 2) : 0,
+    ).padStart(4, "0");
+  let whole = "";
+  for (let i = 0; i <= weight; i++) whole += digit(i);
+  let fraction = "";
+  for (let i = weight + 1; fraction.length < decimals; i++)
+    fraction += digit(i);
+  return `${sign === 0x4000 ? "-" : ""}${whole.replace(/^0+(?=\d)/, "") || "0"}${decimals > 0 ? `.${fraction.slice(0, decimals)}` : ""}`;
+}
+
+/** One-dimensional arrays, as in `id = ANY($1)`. */
+function decodeArray(value: Buffer): string | null {
+  const reader = new Reader(value);
+  const dimensions = reader.int32();
+  reader.int32();
+  const type = reader.int32();
+  if (dimensions === 0 && value.length === 12) return "{}";
+  if (dimensions !== 1 || value.length < 20 || ARRAY_TYPES.has(type))
+    return null;
+  const count = reader.int32();
+  reader.int32();
+  const items = Array.from({ length: Math.min(count, MAX_ELEMENTS) }, () => {
+    const length = reader.int32();
+    if (length < 0) return "NULL";
+    const item = decodeBinary(reader.bytes(length), type);
+    return /^[^\s{},"\\]+$/.test(item) ? item : JSON.stringify(item);
+  });
+  if (count > items.length) items.push(`... ${count - items.length} more`);
+  return `{${items.join(",")}}`;
+}
+
+/** Null when the bytes are not what the type should look like. */
+function decodeTyped(value: Buffer, type: number): string | null {
+  const size = value.length;
+  if (type === 1082 && size === 4) return decodeDate(value.readInt32BE());
+  if (type === 1114 && size === 8)
+    return decodeTimestamp(value.readBigInt64BE());
+  if (type === 1184 && size === 8) {
+    const text = decodeTimestamp(value.readBigInt64BE());
+    return text === null || text.endsWith("infinity") ? text : `${text}+00`;
+  }
+  if (type === 1083 && size === 8)
+    return (
+      decodeTimestamp(value.readBigInt64BE())?.replace(/^\S+ /, "") ?? null
+    );
+  if (type === 1700) return decodeNumeric(value);
+  if (type === 3802 && value[0] === 1)
+    return value.toString("utf8", 1, MAX_VALUE * 4);
+  if (ARRAY_TYPES.has(type)) return decodeArray(value);
+  return null;
+}
+
 function decodeBinary(value: Buffer, type: number | undefined): string {
   const size = value.length;
   if (type === 16 && size === 1) return value[0] === 0 ? "false" : "true";
@@ -180,8 +277,11 @@ function decodeBinary(value: Buffer, type: number | undefined): string {
       .toString("hex")
       .replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
   }
-  if (type === 25 || type === 1043 || type === 19 || type === 114) {
-    return shorten(value.toString("utf8"));
+  if (type === 26 && size === 4) return String(value.readUInt32BE());
+  if (type !== undefined) {
+    if (TEXT_TYPES.has(type)) return shorten(value.toString("utf8"));
+    const text = decodeTyped(value, type);
+    if (text !== null) return shorten(text);
   }
   const hex = value.subarray(0, 16).toString("hex");
   return `0x${hex}${size > 16 ? `... (${size} bytes)` : ""}`;

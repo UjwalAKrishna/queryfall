@@ -1,0 +1,4 @@
+-r ../../examples/python/requirements.txt
+psycopg2-binary>=2.9,<3
+pg8000>=1.31,<2
+asyncpg>=0.32,<1
