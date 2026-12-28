@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { listen, track } from "../src/net.ts";
 import type { RequestDiff } from "../src/types.ts";
 import { clean, cli, find, portsFrom, startShop } from "./helpers/shop.ts";
 import { serve } from "./helpers/tools.ts";
@@ -243,6 +244,28 @@ test("problems at start-up give exit code 2 and a reason", async (t) => {
   assert.equal(nobody.code, 2);
   assert.match(nobody.stderr, /no queryfall session/);
   assert.equal((await cli(["run"])).code, 2);
+});
+
+test("a command that fails because its port is taken gets an explanation", async (t) => {
+  const port = nextPort();
+  const neighbour = createServer();
+  t.after(track(neighbour));
+  await listen(neighbour, port);
+  const app = `require("node:http").createServer().listen(process.env.PORT, "127.0.0.1")`;
+  const command = ["--", process.execPath, "-e", app];
+  const flags = [...(await ports()), "--app-port", `${port}`];
+  const taken = await cli(["run", ...flags, ...command]);
+  assert.equal(taken.code, 1);
+  assert.match(taken.stderr, /your app gets PORT=\d+/);
+  assert.match(
+    taken.stderr,
+    new RegExp(`another program uses port ${port}.*another --app-port`),
+  );
+
+  const failing = ["--", process.execPath, "-e", "process.exitCode = 3"];
+  const other = await cli(["run", ...(await ports()), ...failing]);
+  assert.equal(other.code, 3);
+  assert.doesNotMatch(other.stderr, /another program/);
 });
 
 test("help and version", async () => {

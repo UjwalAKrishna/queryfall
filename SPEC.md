@@ -39,7 +39,7 @@ queryfall diff <a> <b> [--json]
 | :-- | :-- |
 | `--port <n>` | Port to open in the browser (default 18300) |
 | `--ui-port <n>` | Inspector port (default 18301; also accepted by list, show and diff) |
-| `--app-port <n>` | Port the app listens on, for apps that ignore `PORT` (default: a free port) |
+| `--app-port <n>` | Port the app listens on, for apps that ignore `PORT` (default: a free port from 20000 to 23999) |
 | `--serial` | Queue concurrent requests so correlation is exact |
 | `--delay <ms>:<match>` | Add latency to matching queries; repeatable |
 | `--fail <match>` | Fail matching queries; repeatable |
@@ -64,6 +64,8 @@ start. `list` and `show` exit 0, or 2 on error. `diff` exits 0 when both request
   hexadecimal bytes otherwise.
 - Commands that only set up a connection (`HELLO`, `AUTH`, `CLIENT`, `SELECT`, the reset of a pool) never count as an N+1.
 - Nothing is labelled exact on timing alone unless serial mode had a single request in flight.
+- The port chosen for the app is free on every local address and outside the ephemeral ranges of Linux, macOS and Windows, because
+  the app may take many seconds to open it. The command is never started twice; a port conflict is explained instead.
 - Passwords in the Postgres startup and Redis `AUTH` / `HELLO` are never recorded.
 - Everything stays in memory. The only network connections are the ones the app makes.
 - The UI and the proxies listen on loopback only. The UI rejects other `Host` headers and cross-origin writes.

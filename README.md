@@ -32,7 +32,7 @@ Needs Node.js 22 or later on your machine. Your app can be written in anything.
 
 ```text
 queryfall 1.0.0
-  open       http://localhost:18300  (your app gets PORT=52053)
+  open       http://localhost:18300  (your app gets PORT=21874)
   inspector  http://localhost:18301
   postgres   localhost:5432 (DATABASE_URL from .env)
   redis      localhost:6379 (REDIS_URL from .env)
@@ -101,7 +101,7 @@ queryfall diff <a> <b> [--json]
 | :-- | :-- |
 | `--port <n>` | Port to open in the browser (default 18300) |
 | `--ui-port <n>` | Inspector port (default 18301; `list`, `show` and `diff` accept it too) |
-| `--app-port <n>` | Port your app listens on, if it ignores `PORT` (default: a free port) |
+| `--app-port <n>` | Port your app listens on, if it ignores `PORT` (default: a free port from 20000 to 23999) |
 | `--serial` | Run one request at a time, so that matching is exact |
 | `--delay <ms>:<match>` | Add latency to matching queries; repeatable |
 | `--fail <match>` | Fail matching queries; repeatable |
@@ -160,6 +160,7 @@ A failed query never reaches the server. queryfall sends a statement that must f
 - **Development only.** Every statement goes through one Node process, and serial mode queues your traffic on purpose.
 - **No TLS to the database or Redis.** URLs with `sslmode=require` or `rediss://` are left alone and not captured; the start-up lines say so. Clients that prefer TLS are told to go on without it.
 - **Only URL variables are rewritten.** An app that is configured with `PGHOST`, a config file or a Unix socket bypasses the proxy.
+- **The app's port is chosen before the app opens it.** queryfall picks one between 20000 and 23999 that is free on every local address, outside the range that systems hand out by themselves. If another program still takes it first and your command fails, queryfall says so; run it again.
 - **Only requests to port 18300 are seen**, not those sent straight to the app's own port.
 - **HTTPS calls stay encrypted.** You see host, time and size, not the path. Calls that share a connection are told apart by pauses, so quick successive ones can show up as one.
 - **Outbound calls need a client that honours `HTTP_PROXY`.** Most HTTP libraries do. Node's own `fetch` does in recent releases of Node 22 and later; queryfall sets the switch (`NODE_USE_ENV_PROXY`) for it. If you already use a proxy, outbound capture stays off.

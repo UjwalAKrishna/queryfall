@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:net";
 import { test } from "node:test";
 import {
   busyTime,
@@ -10,6 +11,7 @@ import { parseCommand, UsageError } from "../src/args.ts";
 import { FaultRules } from "../src/faults.ts";
 import { clean, formatDiff, formatRequest, painter } from "../src/format.ts";
 import { SerialGate } from "../src/gate.ts";
+import { choosePort, isFree, listen, track } from "../src/net.ts";
 import {
   findVariable,
   parsePostgresUrl,
@@ -238,6 +240,27 @@ test("the environment wins over the env file", (t) => {
   assert.equal(findVariable("REDIS_URL", {}, file), null);
   assert.equal(findVariable("DATABASE_URL", {}, "missing.env"), null);
   t.diagnostic("read test/fixtures/app.env");
+});
+
+test("the app gets a port that nobody uses and that the system does not hand out", async (t) => {
+  // Fixed ports: a neighbour that listens on one address only counts as well.
+  for (const [port, host] of [
+    [18380, "127.0.0.1"],
+    [18381, "0.0.0.0"],
+  ] as const) {
+    const neighbour = createServer();
+    t.after(track(neighbour));
+    await listen(neighbour, port, host);
+    assert.equal(await isFree(port), false, host);
+  }
+  assert.equal(await isFree(18383), true);
+  // 18380 and 18381 are taken and 18382 is to be avoided, wherever the search starts.
+  for (let i = 0; i < 10; i++)
+    assert.equal(await choosePort([18382], 18380, 4), 18383);
+  await assert.rejects(choosePort([], 18380, 2), /--app-port/);
+
+  const chosen = await choosePort([]);
+  assert.ok(chosen >= 20_000 && chosen < 24_000, String(chosen));
 });
 
 test("run flags are parsed and checked", () => {

@@ -4,7 +4,7 @@ import { startChild } from "./child.ts";
 import { type Paint, requestLine } from "./format.ts";
 import { SerialGate } from "./gate.ts";
 import { HttpProxy } from "./http-proxy.ts";
-import { freePort, listen, listenLoopback, track } from "./net.ts";
+import { choosePort, isFree, listen, listenLoopback, track } from "./net.ts";
 import { createOutboundProxy } from "./outbound.ts";
 import { createPgProxy } from "./pg/proxy.ts";
 import { Recorder } from "./recorder.ts";
@@ -130,7 +130,8 @@ export async function run(
       });
     }
 
-    const appPort = options.appPort ?? (await freePort());
+    const appPort =
+      options.appPort ?? (await choosePort([options.port, options.uiPort]));
     childEnv.PORT = String(appPort);
     const proxy = new HttpProxy({ appPort, recorder, gate });
     const front = await listenLoopback(
@@ -192,11 +193,17 @@ export async function run(
     process.on("SIGTERM", onTerminate);
     process.on("SIGHUP", onTerminate);
     try {
-      return await child.exit.catch((error: Error) => {
+      const code = await child.exit.catch((error: Error) => {
         throw new Error(
           `could not start "${options.command}": ${error.message}`,
         );
       });
+      if (code !== 0 && !proxy.appSeen && !(await isFree(appPort))) {
+        warn(
+          `the command failed and another program uses port ${appPort}, which was meant for the app. ${options.appPort ? "Stop that program or choose another --app-port." : "Run it again to get another port."}`,
+        );
+      }
+      return code;
     } finally {
       process.off("SIGINT", onInterrupt);
       process.off("SIGTERM", onTerminate);

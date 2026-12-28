@@ -78,6 +78,11 @@ export class HttpProxy {
     this.#options = { startTimeout: 60_000, ...options };
   }
 
+  /** True once a request has found the app listening. */
+  get appSeen(): boolean {
+    return this.#appSeen;
+  }
+
   createServer(): Server {
     const server = http.createServer((req, res) => {
       this.#request(req, res).catch(() => res.destroy());
