@@ -1,0 +1,63 @@
+{
+  "name": "queryfall",
+  "version": "1.0.0",
+  "description": "Debug toolbar for any stack: see the Postgres queries, Redis commands and outbound calls each HTTP request to your local app caused.",
+  "type": "module",
+  "bin": {
+    "queryfall": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/src",
+    "ui/index.html",
+    "ui/styles.css",
+    "ui/favicon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.ui.json",
+    "prepare": "npm run build",
+    "pretest": "npm run build",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "example": "node examples/shop/start.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UjwalAKrishna/queryfall.git"
+  },
+  "homepage": "https://queryfall.pages.dev",
+  "bugs": {
+    "url": "https://github.com/UjwalAKrishna/queryfall/issues"
+  },
+  "license": "MIT",
+  "author": "Ujwal A Krishna",
+  "keywords": [
+    "debug-toolbar",
+    "n-plus-one",
+    "postgres",
+    "postgresql",
+    "redis",
+    "sql",
+    "query",
+    "profiler",
+    "proxy",
+    "waterfall",
+    "devtools",
+    "developer-tools",
+    "cli"
+  ],
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "ioredis": "^6.2.0",
+    "pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  }
+}

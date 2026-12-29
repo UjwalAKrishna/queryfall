@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening card</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./terminal-player.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { display: grid; place-items: center; height: 100vh; background: #0b0f1a; color: #e8ecf6; font-family: system-ui, "Segoe UI", sans-serif; }
+  main { width: 1500px; }
+  h1 { font-size: 84px; letter-spacing: -0.03em; }
+  p { margin: 6px 0 40px; color: #9aa6c3; font-size: 38px; }
+  :root { --tp-accent: #ffb454; }
+  .tp-window { height: 560px; padding: 30px 38px; border-radius: 16px; --tp-font-size: 27px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>queryfall</h1>
+  <p>A debug toolbar for any stack</p>
+  <div id="stage"></div>
+</main>
+<script type="module">
+  import { parseAnsi, renderLine } from './terminal-player.js';
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const data = await (await fetch('./demo-data.json')).json();
+  const [typed, printed] = data.scenes[0].steps;
+  const box = document.createElement('div');
+  box.className = 'tp-window';
+  const line = document.createElement('div');
+  line.className = 'tp-line';
+  const prompt = document.createElement('span');
+  prompt.className = 'tp-prompt';
+  prompt.textContent = '$ ';
+  const text = document.createElement('span');
+  line.append(prompt, text);
+  const screen = document.createElement('div');
+  screen.className = 'tp-screen';
+  screen.append(line);
+  box.append(screen);
+  document.querySelector('#stage').append(box);
+  window.__play = async () => {
+    for (const char of typed.text) {
+      text.textContent += char;
+      await sleep(42);
+    }
+    await sleep(350);
+    for (const segments of parseAnsi(printed.text)) {
+      const row = document.createElement('div');
+      row.className = 'tp-line';
+      row.append(renderLine(segments));
+      screen.append(row);
+      await sleep(70);
+    }
+  };
+</script>
+</body>
+</html>

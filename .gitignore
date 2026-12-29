@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+.venv/
+__pycache__/
 
 # Build output
 dist/
@@ -29,3 +31,5 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+!test/fixtures/app.env

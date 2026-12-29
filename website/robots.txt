@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://queryfall.pages.dev/sitemap.xml
